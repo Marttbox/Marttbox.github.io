@@ -14,15 +14,13 @@ imagenes.forEach((img, i) => {
     });
 });
 
-function mostrarImagen(){
-    lightbox.style.display = "flex";
+  function mostrar(i) {
+    index = (i + imagenes.length) % imagenes.length;
     imagenGrande.src = imagenes[index].src;
-
-    setTimeout(() => {
-        lightbox.classList.add("active");
-    }, 10);
-}
-
+    document.getElementById("contador").textContent =
+      `${index + 1} / ${imagenes.length}`;
+  }
+    
 // Cerrar al hacer click
 lightbox.addEventListener("click", () => {
     lightbox.classList.remove("active");
