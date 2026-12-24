@@ -1,87 +1,64 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // Cuando subas fotos nuevas, solo cambia este número
+  const ULTIMA_FOTO = 122;
 
-const lightbox = document.getElementById("lightbox");
-const imagenGrande = document.getElementById("imagenGrande");
-const imagenes = document.querySelectorAll(".item img");
+  const nombres = [];
+  for (let n = ULTIMA_FOTO; n >= 1; n--) nombres.push("foto" + n);
+  for (let n = 1; n <= 8; n++) nombres.push("foto-" + n);
 
-let index = 0;
+  const galeria = document.querySelector(".galeria");
+  const imagenes = nombres.map((nombre, i) => {
+    const item = document.createElement("div");
+    item.className = "item";
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.alt = "Foto " + (i + 1) + " de la galería de Marttbox";
+    img.src = "fotos/" + nombre + ".jpeg";
+    item.appendChild(img);
+    galeria.appendChild(item);
+    return img;
+  });
 
-// Abrir imagen
-imagenes.forEach((img, i) => {
-    img.addEventListener("click", () => {
-        index = i;
-        mostrarImagen();
-    });
-});
+  const lightbox = document.getElementById("lightbox");
+  const grande = document.getElementById("imagenGrande");
+  let index = 0, startX = 0, espera;
 
-function mostrarImagen(){
+  function mostrar(i) {
+    clearTimeout(espera);
+    index = (i + imagenes.length) % imagenes.length;
+    grande.src = imagenes[index].src;
+    grande.alt = imagenes[index].alt;
     lightbox.style.display = "flex";
-    imagenGrande.src = imagenes[index].src;
+    setTimeout(() => lightbox.classList.add("active"), 10);
+  }
 
-    setTimeout(() => {
-        lightbox.classList.add("active");
-    }, 10);
-}
-
-// Cerrar al hacer click
-lightbox.addEventListener("click", () => {
+  function cerrar() {
     lightbox.classList.remove("active");
+    espera = setTimeout(() => lightbox.style.display = "none", 300);
+  }
 
-    setTimeout(() => {
-        lightbox.style.display = "none";
-    }, 300);
-});
+  imagenes.forEach((img, i) => img.addEventListener("click", () => mostrar(i)));
+  lightbox.addEventListener("click", cerrar); // incluye el botón ✕
 
-// Teclas
-document.addEventListener("keydown", (e) => {
-    if (lightbox.style.display === "flex") {
+  document.querySelector(".izquierda").addEventListener("click", e => {
+    e.stopPropagation();
+    mostrar(index - 1);
+  });
+  document.querySelector(".derecha").addEventListener("click", e => {
+    e.stopPropagation();
+    mostrar(index + 1);
+  });
 
-        if (e.key === "Escape") {
-            lightbox.classList.remove("active");
-            setTimeout(() => {
-                lightbox.style.display = "none";
-            }, 300);
-        }
+  document.addEventListener("keydown", e => {
+    if (lightbox.style.display !== "flex") return;
+    if (e.key === "Escape") cerrar();
+    if (e.key === "ArrowLeft") mostrar(index - 1);
+    if (e.key === "ArrowRight") mostrar(index + 1);
+  });
 
-        if (e.key === "ArrowRight") {
-            index = (index + 1) % imagenes.length;
-            mostrarImagen();
-        }
-
-        if (e.key === "ArrowLeft") {
-            index = (index - 1 + imagenes.length) % imagenes.length;
-            mostrarImagen();
-
-            document.querySelector(".izquierda").addEventListener("click", () => {
-    index = (index - 1 + imagenes.length) % imagenes.length;
-    mostrarImagen();
-});
-
-document.querySelector(".derecha").addEventListener("click", () => {
-    index = (index + 1) % imagenes.length;
-    mostrarImagen();
-});
-            let startX = 0;
-
-lightbox.addEventListener("touchstart", (e) => {
-    startX = e.touches[0].clientX;
-});
-
-lightbox.addEventListener("touchend", (e) => {
-    let endX = e.changedTouches[0].clientX;
-
-    if (endX - startX > 50) {
-        index = (index - 1 + imagenes.length) % imagenes.length;
-        mostrarImagen();
-    }
-
-    if (startX - endX > 50) {
-        index = (index + 1) % imagenes.length;
-        mostrarImagen();
-    }
-});
-        }
-    }
-});
-
+  lightbox.addEventListener("touchstart", e => startX = e.touches[0].clientX);
+  lightbox.addEventListener("touchend", e => {
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 50) mostrar(index + (dx < 0 ? 1 : -1));
+  });
 });
